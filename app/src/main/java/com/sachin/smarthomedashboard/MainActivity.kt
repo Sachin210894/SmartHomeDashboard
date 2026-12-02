@@ -58,6 +58,12 @@ class MainActivity : Activity() {
         refreshDashboard()
         window.decorView.postDelayed(object : Runnable {
             override fun run() {
+                if (newsHeadlines.isNotEmpty()) showCurrentHeadline()
+                window.decorView.postDelayed(this, 12_000L)
+            }
+        }, 12_000L)
+        window.decorView.postDelayed(object : Runnable {
+            override fun run() {
                 updateClock()
                 window.decorView.postDelayed(this, 1000)
             }
