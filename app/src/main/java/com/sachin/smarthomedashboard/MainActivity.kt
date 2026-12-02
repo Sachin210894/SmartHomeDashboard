@@ -28,16 +28,18 @@ class MainActivity : Activity() {
     private lateinit var weatherTemp: TextView
     private lateinit var weatherSummary: TextView
     private lateinit var weatherDetails: TextView
+    private lateinit var weatherIcon: TextView
     private lateinit var newsTicker: TextView
     private lateinit var updateLabel: TextView
 
     companion object {
         private const val LAT = 23.0225
         private const val LON = 72.5714
-        private val BG = Color.rgb(5, 12, 25)
-        private val MUTED = Color.rgb(151, 169, 193)
-        private val CYAN = Color.rgb(116, 211, 239)
-        private val WHITE = Color.rgb(245, 248, 255)
+        private val BG = Color.rgb(4, 10, 22)
+        private val MUTED = Color.rgb(145, 164, 190)
+        private val CYAN = Color.rgb(112, 218, 239)
+        private val WHITE = Color.rgb(244, 248, 255)
+        private val LINE = Color.rgb(39, 60, 86)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,10 +70,10 @@ class MainActivity : Activity() {
     private fun buildDashboard() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(30), dp(22), dp(30), dp(20))
+            setPadding(dp(34), dp(24), dp(34), dp(22))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(7, 20, 39), BG, Color.rgb(10, 24, 43))
+                intArrayOf(Color.rgb(7, 24, 47), BG, Color.rgb(10, 27, 48))
             )
         }
 
@@ -79,11 +81,24 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = text("NEST  /  HOME", 13f, CYAN, true).apply { letterSpacing = 0.18f }
+        val brand = text("N E S T", 15f, WHITE, true).apply { letterSpacing = 0.12f }
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        updateLabel = text("●  CONNECTING", 11f, MUTED, true).apply { gravity = Gravity.END }
-        header.addView(updateLabel)
+        val homeLabel = text("SMART HOME  /  AHMEDABAD", 10f, MUTED, true).apply {
+            letterSpacing = 0.13f
+            gravity = Gravity.END
+        }
+        header.addView(homeLabel)
         root.addView(header)
+
+        val accent = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(CYAN, Color.TRANSPARENT)
+            )
+        }
+        root.addView(accent, LinearLayout.LayoutParams(dp(74), dp(2)).apply {
+            topMargin = dp(15)
+        })
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -92,87 +107,111 @@ class MainActivity : Activity() {
         val timeColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(10), dp(20), dp(10))
+            setPadding(dp(2), dp(12), dp(22), dp(12))
         }
-        greetingView = text("GOOD DAY", 14f, CYAN, true).apply { letterSpacing = 0.12f }
+        greetingView = text("GOOD MORNING", 13f, CYAN, true).apply {
+            letterSpacing = 0.2f
+        }
         timeColumn.addView(greetingView)
-        clockView = text("--:--", 76f, WHITE, true).apply {
+        clockView = text("--:--", 88f, WHITE, false).apply {
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            setPadding(0, dp(3), 0, 0)
+            setPadding(0, dp(4), 0, dp(2))
+            letterSpacing = -0.045f
         }
         timeColumn.addView(clockView)
         dateView = text("Loading date…", 17f, MUTED, false)
         timeColumn.addView(dateView)
-        val location = text("AHMEDABAD, INDIA", 11f, MUTED, true).apply {
-            letterSpacing = 0.16f
-            setPadding(0, dp(18), 0, 0)
+        val location = text("✦   AHMEDABAD, INDIA", 11f, CYAN, true).apply {
+            letterSpacing = 0.08f
+            setPadding(0, dp(22), 0, 0)
         }
         timeColumn.addView(location)
         main.addView(timeColumn, LinearLayout.LayoutParams(0, -1, 1.35f))
 
-        val weatherCard = card()
-        val weatherHeading = text("WEATHER  /  NOW", 12f, CYAN, true).apply { letterSpacing = 0.1f }
-        weatherCard.addView(weatherHeading)
-        weatherTemp = text("--°", 58f, WHITE, false).apply {
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            setPadding(0, dp(8), 0, 0)
-        }
-        weatherCard.addView(weatherTemp)
-        weatherSummary = text("Checking conditions", 17f, WHITE, true)
-        weatherCard.addView(weatherSummary)
-        val separator = View(this).apply { setBackgroundColor(Color.rgb(44, 65, 91)) }
-        val sepParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(15); bottomMargin = dp(12)
-        }
-        weatherCard.addView(separator, sepParams)
-        weatherDetails = text("Humidity  —     Wind  —", 13f, MUTED, false)
-        weatherCard.addView(weatherDetails)
-        val cardParams = LinearLayout.LayoutParams(0, dp(250), 0.9f).apply {
-            leftMargin = dp(18)
-        }
-        main.addView(weatherCard, cardParams)
-        root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val footer = card().apply {
+        val weatherCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(12))
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(25), dp(22), dp(25), dp(22))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(24, 53, 82), Color.rgb(14, 31, 54))
+            ).apply {
+                cornerRadius = dp(26).toFloat()
+                setStroke(dp(1), Color.rgb(53, 84, 113))
+            }
         }
-        val footerHeader = LinearLayout(this).apply {
+        val weatherTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        footerHeader.addView(text("FROM AROUND YOU", 11f, CYAN, true), LinearLayout.LayoutParams(0, -2, 1f))
-        footerHeader.addView(text("GUJARAT  •  HEADLINES", 10f, MUTED, true))
-        footer.addView(footerHeader)
+        weatherTop.addView(text("WEATHER", 11f, CYAN, true), LinearLayout.LayoutParams(0, -2, 1f))
+        weatherTop.addView(text("LIVE CONDITIONS", 9f, MUTED, true))
+        weatherCard.addView(weatherTop)
+        val weatherMain = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        weatherIcon = text("☀", 39f, CYAN, false)
+        weatherMain.addView(weatherIcon, LinearLayout.LayoutParams(dp(55), -2))
+        weatherTemp = text("--°", 61f, WHITE, false).apply {
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        }
+        weatherMain.addView(weatherTemp)
+        weatherCard.addView(weatherMain)
+        weatherSummary = text("Checking conditions", 16f, WHITE, true)
+        weatherCard.addView(weatherSummary)
+        val separator = View(this).apply { setBackgroundColor(LINE) }
+        weatherCard.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(17)
+            bottomMargin = dp(13)
+        })
+        weatherDetails = text("HUMIDITY  —     WIND  —", 11f, MUTED, true).apply {
+            letterSpacing = 0.035f
+        }
+        weatherCard.addView(weatherDetails)
+        main.addView(weatherCard, LinearLayout.LayoutParams(0, dp(250), 0.92f).apply {
+            leftMargin = dp(18)
+        })
+        root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val newsPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(15), dp(20), dp(15))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(19).toFloat()
+                setColor(Color.rgb(13, 27, 46))
+                setStroke(dp(1), Color.rgb(31, 51, 75))
+            }
+        }
+        val newsHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        newsHeader.addView(text("THE DAILY BRIEF", 11f, CYAN, true), LinearLayout.LayoutParams(0, -2, 1f))
+        updateLabel = text("●  CONNECTING", 10f, MUTED, true).apply {
+            gravity = Gravity.END
+        }
+        newsHeader.addView(updateLabel)
+        newsPanel.addView(newsHeader)
         newsTicker = text("Bringing you the latest local headlines…", 15f, WHITE, false).apply {
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
             marqueeRepeatLimit = -1
             isSelected = true
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, dp(9), 0, 0)
         }
-        footer.addView(newsTicker)
-        val footerParams = LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(14) }
-        root.addView(footer, footerParams)
+        newsPanel.addView(newsTicker)
+        root.addView(newsPanel, LinearLayout.LayoutParams(-1, dp(82)).apply {
+            topMargin = dp(12)
+        })
 
-        val note = text("YOUR HOME AT A GLANCE", 9f, Color.rgb(91, 112, 139), true).apply {
+        val footer = text("A CALMER WAY TO STAY CONNECTED", 9f, Color.rgb(91, 116, 145), true).apply {
             gravity = Gravity.CENTER
-            letterSpacing = 0.2f
-            setPadding(0, dp(10), 0, 0)
+            letterSpacing = 0.18f
+            setPadding(0, dp(12), 0, 0)
         }
-        root.addView(note)
+        root.addView(footer)
         setContentView(root)
-    }
-
-    private fun card() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(22), dp(20), dp(22), dp(18))
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(22).toFloat()
-            setColor(Color.rgb(17, 34, 56))
-            setStroke(dp(1), Color.rgb(34, 57, 82))
-        }
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean) =
@@ -207,32 +246,56 @@ class MainActivity : Activity() {
                 weather.getOrNull()?.let {
                     weatherTemp.text = it.temperature
                     weatherSummary.text = it.summary
-                    weatherDetails.text = "Humidity  ${it.humidity}%     Wind  ${it.wind} km/h"
-                } ?: run { weatherSummary.text = "Weather temporarily unavailable" }
+                    weatherDetails.text = "HUMIDITY  ${it.humidity}%     WIND  ${it.wind} KM/H"
+                    weatherIcon.text = weatherSymbol(it.code)
+                } ?: run {
+                    weatherSummary.text = "Weather temporarily unavailable"
+                }
                 news.getOrNull()?.let { newsTicker.text = it }
-                updateLabel.text = "●  LIVE  ·  " + SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
+                updateLabel.text = "●  UPDATED  " +
+                    SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
             }
         }
     }
 
-    private data class Weather(val temperature: String, val summary: String, val humidity: Int, val wind: Int)
+    private data class Weather(
+        val temperature: String,
+        val summary: String,
+        val humidity: Int,
+        val wind: Int,
+        val code: Int
+    )
 
     private fun getWeather(): Weather {
-        val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m")
+        val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m")
         val connection = url.openConnection() as HttpURLConnection
         connection.connectTimeout = 10000
         connection.readTimeout = 10000
         try {
-            val current = JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).getJSONObject("current")
+            val current = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                .getJSONObject("current")
+            val code = current.getInt("weather_code")
             return Weather(
                 "${current.getDouble("temperature_2m").toInt()}°",
-                weatherDescription(current.getInt("weather_code")),
+                weatherDescription(code),
                 current.getInt("relative_humidity_2m"),
-                current.getDouble("wind_speed_10m").toInt()
+                current.getDouble("wind_speed_10m").toInt(),
+                code
             )
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun weatherSymbol(code: Int) = when (code) {
+        0 -> "☀"
+        1, 2 -> "◐"
+        3 -> "☁"
+        45, 48 -> "≋"
+        in 51..67, in 80..82 -> "☂"
+        in 71..77 -> "❄"
+        in 95..99 -> "ϟ"
+        else -> "◌"
     }
 
     private fun weatherDescription(code: Int) = when (code) {
