@@ -29,6 +29,8 @@ class MainActivity : Activity() {
     private lateinit var weatherSummary: TextView
     private lateinit var weatherDetails: TextView
     private lateinit var weatherIcon: TextView
+    private lateinit var forecastStrip: LinearLayout
+    private lateinit var sunriseSunset: TextView
     private lateinit var newsTicker: TextView
     private lateinit var updateLabel: TextView
 
@@ -169,10 +171,36 @@ class MainActivity : Activity() {
             letterSpacing = 0.035f
         }
         weatherCard.addView(weatherDetails)
+        sunriseSunset = text("SUNRISE  —     SUNSET  —", 10f, MUTED, true).apply {
+            letterSpacing = 0.025f
+            setPadding(0, dp(9), 0, 0)
+        }
+        weatherCard.addView(sunriseSunset)
         main.addView(weatherCard, LinearLayout.LayoutParams(0, dp(250), 0.92f).apply {
             leftMargin = dp(18)
         })
         root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val forecastPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(11), dp(17), dp(11))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(17).toFloat()
+                setColor(Color.rgb(11, 24, 42))
+                setStroke(dp(1), Color.rgb(31, 51, 75))
+            }
+        }
+        forecastPanel.addView(text("5-DAY OUTLOOK", 10f, CYAN, true).apply {
+            letterSpacing = 0.12f
+        })
+        forecastStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        forecastPanel.addView(forecastStrip, LinearLayout.LayoutParams(-1, dp(57)))
+        root.addView(forecastPanel, LinearLayout.LayoutParams(-1, dp(91)).apply {
+            topMargin = dp(10)
+        })
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -248,6 +276,8 @@ class MainActivity : Activity() {
                     weatherSummary.text = it.summary
                     weatherDetails.text = "HUMIDITY  ${it.humidity}%     WIND  ${it.wind} KM/H"
                     weatherIcon.text = weatherSymbol(it.code)
+                    sunriseSunset.text = "SUNRISE  ${it.sunrise}     SUNSET  ${it.sunset}"
+                    renderForecast(it.forecast)
                 } ?: run {
                     weatherSummary.text = "Weather temporarily unavailable"
                 }
@@ -258,29 +288,67 @@ class MainActivity : Activity() {
         }
     }
 
+    private data class ForecastDay(val day: String, val symbol: String, val high: Int, val low: Int)
+
     private data class Weather(
         val temperature: String,
         val summary: String,
         val humidity: Int,
         val wind: Int,
-        val code: Int
+        val code: Int,
+        val sunrise: String,
+        val sunset: String,
+        val forecast: List<ForecastDay>
     )
 
+    private fun renderForecast(days: List<ForecastDay>) {
+        forecastStrip.removeAllViews()
+        days.forEach { day ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+            }
+            item.addView(text(day.day, 10f, MUTED, true))
+            item.addView(text(day.symbol, 17f, CYAN, false))
+            item.addView(text("${day.high}° / ${day.low}°", 10f, WHITE, true))
+            forecastStrip.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
+        }
+    }
+
     private fun getWeather(): Weather {
-        val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m")
+        val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=5&timezone=auto")
         val connection = url.openConnection() as HttpURLConnection
         connection.connectTimeout = 10000
         connection.readTimeout = 10000
         try {
-            val current = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                .getJSONObject("current")
+            val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            val current = response.getJSONObject("current")
+            val daily = response.getJSONObject("daily")
+            val dates = daily.getJSONArray("time")
+            val codes = daily.getJSONArray("weather_code")
+            val highs = daily.getJSONArray("temperature_2m_max")
+            val lows = daily.getJSONArray("temperature_2m_min")
+            val forecast = (0 until dates.length()).map { index ->
+                val date = java.time.LocalDate.parse(dates.getString(index))
+                ForecastDay(
+                    date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()).uppercase(Locale.getDefault()),
+                    weatherSymbol(codes.getInt(index)),
+                    highs.getDouble(index).toInt(),
+                    lows.getDouble(index).toInt()
+                )
+            }
+            val sunrise = daily.getJSONArray("sunrise").getString(0).substringAfter("T")
+            val sunset = daily.getJSONArray("sunset").getString(0).substringAfter("T")
             val code = current.getInt("weather_code")
             return Weather(
                 "${current.getDouble("temperature_2m").toInt()}°",
                 weatherDescription(code),
                 current.getInt("relative_humidity_2m"),
                 current.getDouble("wind_speed_10m").toInt(),
-                code
+                code,
+                sunrise,
+                sunset,
+                forecast
             )
         } finally {
             connection.disconnect()
