@@ -70,9 +70,11 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun buildDashboard() {
+        val compact = resources.configuration.screenHeightDp < 440
+        val horizontalInset = if (compact) 22 else 34
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(34), dp(24), dp(34), dp(22))
+            setPadding(dp(horizontalInset), dp(if (compact) 10 else 18), dp(horizontalInset), dp(if (compact) 8 else 16))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(7, 24, 47), BG, Color.rgb(10, 27, 48))
@@ -99,7 +101,7 @@ class MainActivity : Activity() {
             )
         }
         root.addView(accent, LinearLayout.LayoutParams(dp(74), dp(2)).apply {
-            topMargin = dp(15)
+            topMargin = dp(if (compact) 7 else 12)
         })
 
         val main = LinearLayout(this).apply {
@@ -109,23 +111,30 @@ class MainActivity : Activity() {
         val timeColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(12), dp(22), dp(12))
+            setPadding(dp(2), dp(4), dp(if (compact) 10 else 18), dp(4))
         }
         greetingView = text("GOOD MORNING", 13f, CYAN, true).apply {
             letterSpacing = 0.2f
         }
         timeColumn.addView(greetingView)
-        clockView = text("--:--", 88f, WHITE, false).apply {
+        clockView = text("--:--", if (compact) 62f else 76f, WHITE, false).apply {
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            setPadding(0, dp(4), 0, dp(2))
-            letterSpacing = -0.045f
+            setPadding(0, dp(2), 0, dp(1))
+            letterSpacing = -0.035f
+            maxLines = 1
+            setAutoSizeTextTypeUniformWithConfiguration(
+                if (compact) 42 else 48,
+                if (compact) 66 else 80,
+                1,
+                android.util.TypedValue.COMPLEX_UNIT_SP
+            )
         }
         timeColumn.addView(clockView)
-        dateView = text("Loading date…", 17f, MUTED, false)
+        dateView = text("Loading date…", if (compact) 13f else 16f, MUTED, false)
         timeColumn.addView(dateView)
         val location = text("✦   AHMEDABAD, INDIA", 11f, CYAN, true).apply {
             letterSpacing = 0.08f
-            setPadding(0, dp(22), 0, 0)
+            setPadding(0, dp(if (compact) 10 else 18), 0, 0)
         }
         timeColumn.addView(location)
         main.addView(timeColumn, LinearLayout.LayoutParams(0, -1, 1.35f))
@@ -133,7 +142,7 @@ class MainActivity : Activity() {
         val weatherCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(25), dp(22), dp(25), dp(22))
+            setPadding(dp(if (compact) 14 else 22), dp(if (compact) 11 else 18), dp(if (compact) 14 else 22), dp(if (compact) 11 else 18))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(24, 53, 82), Color.rgb(14, 31, 54))
@@ -153,33 +162,44 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        weatherIcon = text("☀", 39f, CYAN, false)
-        weatherMain.addView(weatherIcon, LinearLayout.LayoutParams(dp(55), -2))
-        weatherTemp = text("--°", 61f, WHITE, false).apply {
+        weatherIcon = text("☀", if (compact) 30f else 38f, CYAN, false)
+        weatherMain.addView(weatherIcon, LinearLayout.LayoutParams(dp(if (compact) 42 else 52), -2))
+        weatherTemp = text("--°", if (compact) 48f else 58f, WHITE, false).apply {
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            maxLines = 1
+            setAutoSizeTextTypeUniformWithConfiguration(34, if (compact) 52 else 62, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         weatherMain.addView(weatherTemp)
         weatherCard.addView(weatherMain)
-        weatherSummary = text("Checking conditions", 16f, WHITE, true)
+        weatherSummary = text("Loading current weather…", if (compact) 13f else 15f, WHITE, true).apply {
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
         weatherCard.addView(weatherSummary)
         val separator = View(this).apply { setBackgroundColor(LINE) }
         weatherCard.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(17)
-            bottomMargin = dp(13)
+            topMargin = dp(if (compact) 8 else 13)
+            bottomMargin = dp(if (compact) 7 else 10)
         })
-        weatherDetails = text("HUMIDITY  —     WIND  —", 11f, MUTED, true).apply {
-            letterSpacing = 0.035f
+        weatherDetails = text("HUMIDITY  —     WIND  —", if (compact) 9f else 10f, MUTED, true).apply {
+            letterSpacing = 0.02f
+            maxLines = 1
+            isSingleLine = true
         }
         weatherCard.addView(weatherDetails)
-        sunriseSunset = text("SUNRISE  —     SUNSET  —", 10f, MUTED, true).apply {
-            letterSpacing = 0.025f
-            setPadding(0, dp(9), 0, 0)
+        sunriseSunset = text("SUNRISE  —     SUNSET  —", if (compact) 8f else 9f, MUTED, true).apply {
+            letterSpacing = 0.01f
+            maxLines = 1
+            isSingleLine = true
+            setPadding(0, dp(if (compact) 5 else 7), 0, 0)
         }
         weatherCard.addView(sunriseSunset)
-        main.addView(weatherCard, LinearLayout.LayoutParams(0, dp(250), 0.92f).apply {
-            leftMargin = dp(18)
+        main.addView(weatherCard, LinearLayout.LayoutParams(0, -1, 1.0f).apply {
+            leftMargin = dp(if (compact) 10 else 16)
         })
-        root.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(main, LinearLayout.LayoutParams(-1, dp(if (compact) 150 else 190)))
 
         val forecastPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -198,8 +218,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         forecastPanel.addView(forecastStrip, LinearLayout.LayoutParams(-1, dp(57)))
-        root.addView(forecastPanel, LinearLayout.LayoutParams(-1, dp(91)).apply {
-            topMargin = dp(10)
+        root.addView(forecastPanel, LinearLayout.LayoutParams(-1, dp(if (compact) 72 else 84)).apply {
+            topMargin = dp(if (compact) 6 else 9)
         })
 
         val newsPanel = LinearLayout(this).apply {
@@ -229,14 +249,14 @@ class MainActivity : Activity() {
             setPadding(0, dp(9), 0, 0)
         }
         newsPanel.addView(newsTicker)
-        root.addView(newsPanel, LinearLayout.LayoutParams(-1, dp(82)).apply {
-            topMargin = dp(12)
+        root.addView(newsPanel, LinearLayout.LayoutParams(-1, dp(if (compact) 62 else 72)).apply {
+            topMargin = dp(if (compact) 6 else 9)
         })
 
         val footer = text("A CALMER WAY TO STAY CONNECTED", 9f, Color.rgb(91, 116, 145), true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.18f
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(if (compact) 5 else 8), 0, 0)
         }
         root.addView(footer)
         setContentView(root)
@@ -255,7 +275,7 @@ class MainActivity : Activity() {
     private fun updateClock() {
         val now = Date()
         clockView.text = SimpleDateFormat("h:mm", Locale.getDefault()).format(now)
-        dateView.text = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(now)
+        dateView.text = SimpleDateFormat("EEEE, d MMM  •  z", Locale.getDefault()).format(now)
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         greetingView.text = when (hour) {
             in 5..11 -> "GOOD MORNING"
@@ -279,7 +299,11 @@ class MainActivity : Activity() {
                     sunriseSunset.text = "SUNRISE  ${it.sunrise}     SUNSET  ${it.sunset}"
                     renderForecast(it.forecast)
                 } ?: run {
-                    weatherSummary.text = "Weather temporarily unavailable"
+                    weatherTemp.text = "--°"
+                    weatherSummary.text = "Weather unavailable • check internet"
+                    weatherDetails.text = "LIVE WEATHER DATA NOT RECEIVED"
+                    sunriseSunset.text = "RETRYING IN 15 MIN"
+                    forecastStrip.removeAllViews()
                 }
                 news.getOrNull()?.let { newsTicker.text = it }
                 updateLabel.text = "●  UPDATED  " +
