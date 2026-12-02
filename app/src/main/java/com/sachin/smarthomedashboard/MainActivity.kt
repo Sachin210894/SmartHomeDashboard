@@ -1,6 +1,14 @@
 package com.sachin.smarthomedashboard
 
 import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.PlaybackState
+import android.media.session.MediaSessionManager
+import android.provider.Settings
+import android.widget.ImageView
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -34,6 +42,12 @@ class MainActivity : Activity() {
     private lateinit var newsTicker: TextView
     private lateinit var updateLabel: TextView
     private lateinit var newsMeta: TextView
+    private lateinit var spotifyTitle: TextView
+    private lateinit var spotifyArtist: TextView
+    private lateinit var spotifyStatus: TextView
+    private lateinit var spotifyPlay: TextView
+    private lateinit var spotifyArt: ImageView
+    private var spotifyController: MediaController? = null
     private var newsHeadlines: List<String> = emptyList()
     private var newsIndex = 0
 
@@ -56,12 +70,19 @@ class MainActivity : Activity() {
         buildDashboard()
         updateClock()
         refreshDashboard()
+        refreshSpotify()
         window.decorView.postDelayed(object : Runnable {
             override fun run() {
                 if (newsHeadlines.isNotEmpty()) showCurrentHeadline()
                 window.decorView.postDelayed(this, 12_000L)
             }
         }, 12_000L)
+        window.decorView.postDelayed(object : Runnable {
+            override fun run() {
+                refreshSpotify()
+                window.decorView.postDelayed(this, 2_000L)
+            }
+        }, 2_000L)
         window.decorView.postDelayed(object : Runnable {
             override fun run() {
                 updateClock()
@@ -130,7 +151,9 @@ class MainActivity : Activity() {
                 android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         timeColumn.addView(clockView)
-        dateView = text("Loading date…", if (compact) 11f else 15f, MUTED, false)
+        dateView = text("Loading date…", if (compact) 13f else 17f, WHITE, true).apply {
+            letterSpacing = 0.015f
+        }
         timeColumn.addView(dateView)
         timeColumn.addView(text("✦   AHMEDABAD, INDIA", 10f, CYAN, true).apply {
             letterSpacing = 0.07f
@@ -210,7 +233,85 @@ class MainActivity : Activity() {
         }
         forecastPanel.addView(forecastStrip, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(forecastPanel, LinearLayout.LayoutParams(-1,
-            dp(if (ultraCompact) 58 else if (compact) 66 else 78)).apply {
+            dp(if (ultraCompact) 52 else if (compact) 60 else 70)).apply {
+            topMargin = dp(if (compact) 5 else 8)
+        })
+
+        // Compact Now Playing strip: Spotify artwork, metadata and media transport.
+        val musicPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(7), dp(14), dp(7))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(24, 43, 62), Color.rgb(12, 27, 45))).apply {
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), Color.rgb(48, 76, 96))
+            }
+        }
+        spotifyArt = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setImageResource(android.R.drawable.ic_media_play)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setColor(Color.rgb(37, 63, 79))
+            }
+            clipToOutline = true
+        }
+        musicPanel.addView(spotifyArt, LinearLayout.LayoutParams(dp(if (compact) 38 else 46), dp(if (compact) 38 else 46)))
+        val musicInfo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, dp(5), 0)
+        }
+        musicInfo.addView(text("NOW PLAYING  •  SPOTIFY", 8f, CYAN, true))
+        spotifyTitle = text("Connect your listening", if (compact) 11f else 13f, WHITE, true).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        musicInfo.addView(spotifyTitle)
+        spotifyArtist = text("Open Spotify to start music", 9f, MUTED, false).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        musicInfo.addView(spotifyArtist)
+        musicPanel.addView(musicInfo, LinearLayout.LayoutParams(0, -1, 1f))
+        spotifyStatus = text("NOT CONNECTED", 7f, MUTED, true).apply { gravity = Gravity.END }
+        musicPanel.addView(spotifyStatus)
+        val musicControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, 0, 0)
+        }
+        val previous = text("|◀", 14f, WHITE, true).apply {
+            setPadding(dp(5), dp(8), dp(5), dp(8))
+            setOnClickListener { spotifyController?.transportControls?.skipToPrevious() }
+        }
+        spotifyPlay = text("▶", 17f, CYAN, true).apply {
+            setPadding(dp(7), dp(8), dp(7), dp(8))
+            setOnClickListener {
+                spotifyController?.let { controller ->
+                    if (controller.playbackState?.state == PlaybackState.STATE_PLAYING)
+                        controller.transportControls.pause()
+                    else controller.transportControls.play()
+                }
+            }
+        }
+        val next = text("▶|", 14f, WHITE, true).apply {
+            setPadding(dp(5), dp(8), dp(5), dp(8))
+            setOnClickListener { spotifyController?.transportControls?.skipToNext() }
+        }
+        musicControls.addView(previous)
+        musicControls.addView(spotifyPlay)
+        musicControls.addView(next)
+        musicPanel.addView(musicControls)
+        musicPanel.setOnClickListener {
+            if (!isNotificationAccessEnabled()) {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            } else if (spotifyController == null) {
+                packageManager.getLaunchIntentForPackage("com.spotify.music")?.let { startActivity(it) }
+            }
+        }
+        root.addView(musicPanel, LinearLayout.LayoutParams(-1, dp(if (ultraCompact) 54 else if (compact) 58 else 66)).apply {
             topMargin = dp(if (compact) 5 else 8)
         })
 
@@ -272,13 +373,60 @@ class MainActivity : Activity() {
     private fun updateClock() {
         val now = Date()
         clockView.text = SimpleDateFormat("h:mm", Locale.getDefault()).format(now)
-        dateView.text = SimpleDateFormat("EEEE, d MMM  •  z", Locale.getDefault()).format(now)
+        dateView.text = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         greetingView.text = when (hour) {
             in 5..11 -> "GOOD MORNING"
             in 12..16 -> "GOOD AFTERNOON"
             in 17..20 -> "GOOD EVENING"
             else -> "GOOD NIGHT"
+        }
+    }
+
+    private fun isNotificationAccessEnabled(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        return enabled.contains(packageName)
+    }
+
+    private fun refreshSpotify() {
+        try {
+            if (!isNotificationAccessEnabled()) {
+                spotifyController = null
+                spotifyTitle.text = "Allow media access to connect"
+                spotifyArtist.text = "Tap this panel to enable Android access"
+                spotifyStatus.text = "SETUP REQUIRED"
+                spotifyPlay.text = "▶"
+                return
+            }
+            val manager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
+            val controller = manager.getActiveSessions(ComponentName(this, SpotifyNotificationListener::class.java))
+                .firstOrNull { it.packageName == "com.spotify.music" }
+            spotifyController = controller
+            if (controller == null) {
+                spotifyTitle.text = "Ready for your music"
+                spotifyArtist.text = "Open Spotify and start playing"
+                spotifyStatus.text = "WAITING"
+                spotifyPlay.text = "▶"
+                spotifyArt.setImageResource(android.R.drawable.ic_media_play)
+                return
+            }
+            val metadata = controller.metadata
+            spotifyTitle.text = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "Spotify"
+            val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: " "
+            val album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
+            spotifyArtist.text = listOf(artist, album).filter { it.isNotBlank() }.joinToString("  •  ")
+            val playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING
+            spotifyStatus.text = if (playing) "PLAYING" else "PAUSED"
+            spotifyPlay.text = if (playing) "Ⅱ" else "▶"
+            val art = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            if (art != null) spotifyArt.setImageBitmap(art)
+            else spotifyArt.setImageResource(android.R.drawable.ic_media_play)
+        } catch (_: SecurityException) {
+            spotifyStatus.text = "ALLOW ACCESS"
+        } catch (_: Exception) {
+            spotifyStatus.text = "UNAVAILABLE"
         }
     }
 
