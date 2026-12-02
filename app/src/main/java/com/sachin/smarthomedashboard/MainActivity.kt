@@ -33,6 +33,9 @@ class MainActivity : Activity() {
     private lateinit var sunriseSunset: TextView
     private lateinit var newsTicker: TextView
     private lateinit var updateLabel: TextView
+    private lateinit var newsMeta: TextView
+    private var newsHeadlines: List<String> = emptyList()
+    private var newsIndex = 0
 
     companion object {
         private const val LAT = 23.0225
@@ -70,195 +73,183 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun buildDashboard() {
-        val compact = resources.configuration.screenHeightDp < 440
-        val horizontalInset = if (compact) 22 else 34
+        val h = resources.configuration.screenHeightDp
+        val compact = h < 390
+        val ultraCompact = h < 330
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(horizontalInset), dp(if (compact) 10 else 18), dp(horizontalInset), dp(if (compact) 8 else 16))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(7, 24, 47), BG, Color.rgb(10, 27, 48))
-            )
+            setPadding(dp(if (compact) 18 else 30), dp(if (compact) 8 else 14),
+                dp(if (compact) 18 else 30), dp(if (compact) 6 else 10))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(8, 25, 47), Color.rgb(4, 10, 22), Color.rgb(9, 24, 43)))
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = text("N E S T", 15f, WHITE, true).apply { letterSpacing = 0.12f }
-        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val homeLabel = text("SMART HOME  /  AHMEDABAD", 10f, MUTED, true).apply {
-            letterSpacing = 0.13f
+        header.addView(text("N E S T", 15f, WHITE, true).apply { letterSpacing = 0.18f },
+            LinearLayout.LayoutParams(0, dp(25), 1f))
+        header.addView(text("SMART HOME   /   AHMEDABAD", 9f, MUTED, true).apply {
             gravity = Gravity.END
-        }
-        header.addView(homeLabel)
-        root.addView(header)
-
+            letterSpacing = 0.12f
+        })
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(25)))
         val accent = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(CYAN, Color.TRANSPARENT)
-            )
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(CYAN, Color.TRANSPARENT))
         }
-        root.addView(accent, LinearLayout.LayoutParams(dp(74), dp(2)).apply {
-            topMargin = dp(if (compact) 7 else 12)
+        root.addView(accent, LinearLayout.LayoutParams(dp(86), dp(2)).apply {
+            topMargin = dp(if (compact) 3 else 7)
+            bottomMargin = dp(if (compact) 5 else 9)
         })
 
-        val main = LinearLayout(this).apply {
+        // Weighted hero keeps every section inside the available landscape height.
+        val hero = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val timeColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(4), dp(if (compact) 10 else 18), dp(4))
+            setPadding(dp(2), 0, dp(12), 0)
         }
-        greetingView = text("GOOD MORNING", 13f, CYAN, true).apply {
-            letterSpacing = 0.2f
-        }
+        greetingView = text("GOOD AFTERNOON", 12f, CYAN, true).apply { letterSpacing = 0.16f }
         timeColumn.addView(greetingView)
-        clockView = text("--:--", if (compact) 62f else 76f, WHITE, false).apply {
+        clockView = text("--:--", if (compact) 54f else 76f, WHITE, false).apply {
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            setPadding(0, dp(2), 0, dp(1))
-            letterSpacing = -0.035f
+            letterSpacing = -0.045f
             maxLines = 1
-            setAutoSizeTextTypeUniformWithConfiguration(
-                if (compact) 42 else 48,
-                if (compact) 66 else 80,
-                1,
-                android.util.TypedValue.COMPLEX_UNIT_SP
-            )
+            setAutoSizeTextTypeUniformWithConfiguration(38, if (compact) 58 else 82, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         timeColumn.addView(clockView)
-        dateView = text("Loading date…", if (compact) 13f else 16f, MUTED, false)
+        dateView = text("Loading date…", if (compact) 11f else 15f, MUTED, false)
         timeColumn.addView(dateView)
-        val location = text("✦   AHMEDABAD, INDIA", 11f, CYAN, true).apply {
-            letterSpacing = 0.08f
-            setPadding(0, dp(if (compact) 10 else 18), 0, 0)
-        }
-        timeColumn.addView(location)
-        main.addView(timeColumn, LinearLayout.LayoutParams(0, -1, 1.35f))
+        timeColumn.addView(text("✦   AHMEDABAD, INDIA", 10f, CYAN, true).apply {
+            letterSpacing = 0.07f
+            setPadding(0, dp(if (compact) 7 else 13), 0, 0)
+        })
+        hero.addView(timeColumn, LinearLayout.LayoutParams(0, -1, 1.12f))
 
         val weatherCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(if (compact) 14 else 22), dp(if (compact) 11 else 18), dp(if (compact) 14 else 22), dp(if (compact) 11 else 18))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(24, 53, 82), Color.rgb(14, 31, 54))
-            ).apply {
-                cornerRadius = dp(26).toFloat()
-                setStroke(dp(1), Color.rgb(53, 84, 113))
+            setPadding(dp(if (compact) 13 else 20), dp(if (compact) 9 else 15),
+                dp(if (compact) 13 else 20), dp(if (compact) 9 else 15))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(27, 61, 91), Color.rgb(13, 30, 53))).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(56, 91, 122))
             }
         }
         val weatherTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        weatherTop.addView(text("WEATHER", 11f, CYAN, true), LinearLayout.LayoutParams(0, -2, 1f))
-        weatherTop.addView(text("LIVE CONDITIONS", 9f, MUTED, true))
+        weatherTop.addView(text("WEATHER", 10f, CYAN, true), LinearLayout.LayoutParams(0, -2, 1f))
+        weatherTop.addView(text("LIVE CONDITIONS", 8f, MUTED, true))
         weatherCard.addView(weatherTop)
         val weatherMain = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        weatherIcon = text("☀", if (compact) 30f else 38f, CYAN, false)
-        weatherMain.addView(weatherIcon, LinearLayout.LayoutParams(dp(if (compact) 42 else 52), -2))
-        weatherTemp = text("--°", if (compact) 48f else 58f, WHITE, false).apply {
+        weatherIcon = text("☀", if (compact) 27f else 37f, CYAN, false)
+        weatherMain.addView(weatherIcon, LinearLayout.LayoutParams(dp(if (compact) 38 else 50), -2))
+        weatherTemp = text("--°", if (compact) 42f else 56f, WHITE, false).apply {
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             maxLines = 1
-            setAutoSizeTextTypeUniformWithConfiguration(34, if (compact) 52 else 62, 1,
+            setAutoSizeTextTypeUniformWithConfiguration(30, if (compact) 46 else 60, 1,
                 android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         weatherMain.addView(weatherTemp)
         weatherCard.addView(weatherMain)
-        weatherSummary = text("Loading current weather…", if (compact) 13f else 15f, WHITE, true).apply {
+        weatherSummary = text("Connecting to local weather…", if (compact) 11f else 14f, WHITE, true).apply {
             maxLines = 1
-            isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         weatherCard.addView(weatherSummary)
-        val separator = View(this).apply { setBackgroundColor(LINE) }
-        weatherCard.addView(separator, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(if (compact) 8 else 13)
-            bottomMargin = dp(if (compact) 7 else 10)
-        })
-        weatherDetails = text("HUMIDITY  —     WIND  —", if (compact) 9f else 10f, MUTED, true).apply {
-            letterSpacing = 0.02f
+        weatherCard.addView(View(this).apply { setBackgroundColor(LINE) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(if (compact) 6 else 10)
+                bottomMargin = dp(if (compact) 5 else 8)
+            })
+        weatherDetails = text("HUMIDITY  —    WIND  —", if (compact) 8f else 10f, MUTED, true).apply {
             maxLines = 1
-            isSingleLine = true
         }
         weatherCard.addView(weatherDetails)
-        sunriseSunset = text("SUNRISE  —     SUNSET  —", if (compact) 8f else 9f, MUTED, true).apply {
-            letterSpacing = 0.01f
+        sunriseSunset = text("SUNRISE  —    SUNSET  —", if (compact) 8f else 9f, MUTED, true).apply {
             maxLines = 1
-            isSingleLine = true
-            setPadding(0, dp(if (compact) 5 else 7), 0, 0)
+            setPadding(0, dp(4), 0, 0)
         }
         weatherCard.addView(sunriseSunset)
-        main.addView(weatherCard, LinearLayout.LayoutParams(0, -1, 1.0f).apply {
-            leftMargin = dp(if (compact) 10 else 16)
+        hero.addView(weatherCard, LinearLayout.LayoutParams(0, -1, 1f).apply {
+            leftMargin = dp(if (compact) 9 else 15)
         })
-        root.addView(main, LinearLayout.LayoutParams(-1, dp(if (compact) 150 else 190)))
+        root.addView(hero, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val forecastPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(11), dp(17), dp(11))
+            setPadding(dp(15), dp(if (compact) 7 else 10), dp(15), dp(if (compact) 5 else 8))
             background = GradientDrawable().apply {
                 cornerRadius = dp(17).toFloat()
-                setColor(Color.rgb(11, 24, 42))
-                setStroke(dp(1), Color.rgb(31, 51, 75))
+                setColor(Color.rgb(10, 23, 40))
+                setStroke(dp(1), Color.rgb(35, 56, 81))
             }
         }
-        forecastPanel.addView(text("5-DAY OUTLOOK", 10f, CYAN, true).apply {
-            letterSpacing = 0.12f
-        })
+        forecastPanel.addView(text("5-DAY OUTLOOK", 9f, CYAN, true).apply { letterSpacing = 0.12f })
         forecastStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        forecastPanel.addView(forecastStrip, LinearLayout.LayoutParams(-1, dp(57)))
-        root.addView(forecastPanel, LinearLayout.LayoutParams(-1, dp(if (compact) 72 else 84)).apply {
-            topMargin = dp(if (compact) 6 else 9)
+        forecastPanel.addView(forecastStrip, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(forecastPanel, LinearLayout.LayoutParams(-1,
+            dp(if (ultraCompact) 58 else if (compact) 66 else 78)).apply {
+            topMargin = dp(if (compact) 5 else 8)
         })
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(15), dp(20), dp(15))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(19).toFloat()
-                setColor(Color.rgb(13, 27, 46))
-                setStroke(dp(1), Color.rgb(31, 51, 75))
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(17), dp(if (compact) 8 else 12), dp(17), dp(if (compact) 8 else 12))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(16, 34, 56), Color.rgb(10, 23, 40))).apply {
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.rgb(43, 67, 94))
             }
         }
         val newsHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        newsHeader.addView(text("THE DAILY BRIEF", 11f, CYAN, true), LinearLayout.LayoutParams(0, -2, 1f))
-        updateLabel = text("●  CONNECTING", 10f, MUTED, true).apply {
-            gravity = Gravity.END
-        }
+        newsHeader.addView(text("THE DAILY BRIEF", 10f, CYAN, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        updateLabel = text("●  CONNECTING", 8f, MUTED, true).apply { gravity = Gravity.END }
         newsHeader.addView(updateLabel)
         newsPanel.addView(newsHeader)
-        newsTicker = text("Bringing you the latest local headlines…", 15f, WHITE, false).apply {
-            isSingleLine = true
-            ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
-            marqueeRepeatLimit = -1
-            isSelected = true
-            setPadding(0, dp(9), 0, 0)
+        newsTicker = text("Bringing you the latest local headlines…", if (compact) 12f else 15f, WHITE, true).apply {
+            maxLines = 2
+            minLines = 2
+            isSingleLine = false
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(0, dp(5), 0, 0)
         }
-        newsPanel.addView(newsTicker)
-        root.addView(newsPanel, LinearLayout.LayoutParams(-1, dp(if (compact) 62 else 72)).apply {
-            topMargin = dp(if (compact) 6 else 9)
+        newsPanel.addView(newsTicker, LinearLayout.LayoutParams(-1, 0, 1f))
+        newsMeta = text("AHMEDABAD  •  GUJARAT  •  LOCAL NEWS", 7f, MUTED, true).apply {
+            letterSpacing = 0.08f
+        }
+        newsPanel.addView(newsMeta)
+        root.addView(newsPanel, LinearLayout.LayoutParams(-1,
+            dp(if (ultraCompact) 76 else if (compact) 86 else 102)).apply {
+            topMargin = dp(if (compact) 5 else 8)
         })
 
-        val footer = text("A CALMER WAY TO STAY CONNECTED", 9f, Color.rgb(91, 116, 145), true).apply {
+        val footer = text("A CALMER WAY TO STAY CONNECTED", 8f, Color.rgb(91, 116, 145), true).apply {
             gravity = Gravity.CENTER
-            letterSpacing = 0.18f
-            setPadding(0, dp(if (compact) 5 else 8), 0, 0)
+            letterSpacing = 0.16f
         }
-        root.addView(footer)
+        root.addView(footer, LinearLayout.LayoutParams(-1, dp(if (compact) 15 else 19)))
         setContentView(root)
     }
 
@@ -305,7 +296,11 @@ class MainActivity : Activity() {
                     sunriseSunset.text = "RETRYING IN 15 MIN"
                     forecastStrip.removeAllViews()
                 }
-                news.getOrNull()?.let { newsTicker.text = it }
+                news.getOrNull()?.let { headlines ->
+                    newsHeadlines = headlines
+                    newsIndex = 0
+                    showCurrentHeadline()
+                }
                 updateLabel.text = "●  UPDATED  " +
                     SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
             }
@@ -403,7 +398,14 @@ class MainActivity : Activity() {
         else -> "Current conditions"
     }
 
-    private fun getNews(): String {
+    private fun showCurrentHeadline() {
+        if (newsHeadlines.isEmpty()) return
+        newsTicker.text = newsHeadlines[newsIndex]
+        newsMeta.text = "LOCAL HEADLINE  •  ${newsIndex + 1} OF ${newsHeadlines.size}"
+        newsIndex = (newsIndex + 1) % newsHeadlines.size
+    }
+
+    private fun getNews(): List<String> {
         val connection = URL("https://news.google.com/rss/search?q=Ahmedabad+OR+Gujarat&hl=en-IN&gl=IN&ceid=IN:en")
             .openConnection() as HttpURLConnection
         connection.connectTimeout = 10000
@@ -432,8 +434,9 @@ class MainActivity : Activity() {
                 }
                 event = parser.next()
             }
-            return if (headlines.isEmpty()) "No local headlines available right now."
-                else headlines.joinToString("     •     ")
+            return headlines.distinct().take(8).ifEmpty {
+                listOf("No local headlines available right now.")
+            }
         } finally {
             connection.disconnect()
         }
