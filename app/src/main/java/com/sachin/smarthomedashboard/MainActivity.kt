@@ -46,9 +46,6 @@ class MainActivity : Activity() {
     private lateinit var newsTicker: TextView
     private lateinit var updateLabel: TextView
     private lateinit var newsMeta: TextView
-    private lateinit var spotifyTrack: TextView
-    private lateinit var spotifyArtist: TextView
-    private lateinit var spotifyStatus: TextView
     private lateinit var spotifyTitle: TextView
     private lateinit var spotifyArtist: TextView
     private lateinit var spotifyStatus: TextView
@@ -57,25 +54,6 @@ class MainActivity : Activity() {
     private var spotifyController: MediaController? = null
     private var newsHeadlines: List<String> = emptyList()
     private var newsIndex = 0
-
-    private val spotifyReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            val title = intent?.getStringExtra("title").orEmpty()
-            val artist = intent?.getStringExtra("artist").orEmpty()
-            val active = intent?.getBooleanExtra("active", false) ?: false
-            if (active && title.isNotBlank()) {
-                spotifyTrack.text = title
-                spotifyArtist.text = artist.ifBlank { "Spotify" }
-                spotifyStatus.text = "●  PLAYING ON THIS DEVICE"
-                spotifyStatus.setTextColor(CYAN)
-            } else {
-                spotifyTrack.text = "Nothing playing"
-                spotifyArtist.text = "Start music in Spotify"
-                spotifyStatus.text = "SPOTIFY IS NOT PLAYING"
-                spotifyStatus.setTextColor(MUTED)
-            }
-        }
-    }
 
     companion object {
         private const val LAT = 23.0225
@@ -94,12 +72,6 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         buildDashboard()
-        val mediaFilter = IntentFilter(SpotifyMediaListener.ACTION_UPDATE)
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(spotifyReceiver, mediaFilter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(spotifyReceiver, mediaFilter)
-        }
         updateClock()
         refreshDashboard()
         refreshSpotify()
@@ -309,33 +281,6 @@ class MainActivity : Activity() {
         musicPanel.addView(musicInfo, LinearLayout.LayoutParams(0, -1, 1f))
         spotifyStatus = text("NOT CONNECTED", 7f, MUTED, true).apply { gravity = Gravity.END }
         musicPanel.addView(spotifyStatus)
-        val musicControls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), 0, 0, 0)
-        }
-        val previous = text("|◀", 14f, WHITE, true).apply {
-            setPadding(dp(5), dp(8), dp(5), dp(8))
-            setOnClickListener { spotifyController?.transportControls?.skipToPrevious() }
-        }
-        spotifyPlay = text("▶", 17f, CYAN, true).apply {
-            setPadding(dp(7), dp(8), dp(7), dp(8))
-            setOnClickListener {
-                spotifyController?.let { controller ->
-                    if (controller.playbackState?.state == PlaybackState.STATE_PLAYING)
-                        controller.transportControls.pause()
-                    else controller.transportControls.play()
-                }
-            }
-        }
-        val next = text("▶|", 14f, WHITE, true).apply {
-            setPadding(dp(5), dp(8), dp(5), dp(8))
-            setOnClickListener { spotifyController?.transportControls?.skipToNext() }
-        }
-        musicControls.addView(previous)
-        musicControls.addView(spotifyPlay)
-        musicControls.addView(next)
-        musicPanel.addView(musicControls)
         musicPanel.setOnClickListener {
             if (!isNotificationAccessEnabled()) {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -343,9 +288,7 @@ class MainActivity : Activity() {
                 packageManager.getLaunchIntentForPackage("com.spotify.music")?.let { startActivity(it) }
             }
         }
-        root.addView(musicPanel, LinearLayout.LayoutParams(-1, dp(if (ultraCompact) 54 else if (compact) 58 else 66)).apply {
-            topMargin = dp(if (compact) 5 else 8)
-        })
+
 
         val newsPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -379,40 +322,13 @@ class MainActivity : Activity() {
             letterSpacing = 0.08f
         }
         newsPanel.addView(newsMeta)
-        val mediaPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(if (compact) 7 else 10), dp(12), dp(if (compact) 7 else 10))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(24, 43, 64), Color.rgb(13, 27, 45))).apply {
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), Color.rgb(49, 75, 102))
-            }
-        }
-        mediaPanel.addView(text("♫  SPOTIFY  /  NOW PLAYING", 8f, CYAN, true))
-        spotifyTrack = text("Waiting for Spotify", if (compact) 11f else 13f, WHITE, true).apply {
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(5), 0, dp(2))
-        }
-        mediaPanel.addView(spotifyTrack)
-        spotifyArtist = text("Open Spotify to show your music", if (compact) 8f else 9f, MUTED, false).apply {
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        mediaPanel.addView(spotifyArtist)
-        spotifyStatus = text("MEDIA ACCESS NOT CONNECTED", 7f, MUTED, true).apply {
-            setPadding(0, dp(5), 0, 0)
-        }
-        mediaPanel.addView(spotifyStatus)
-
         val bottomRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val panelHeight = dp(if (ultraCompact) 76 else if (compact) 86 else 102)
-        bottomRow.addView(newsPanel, LinearLayout.LayoutParams(0, panelHeight, 1.9f))
-        bottomRow.addView(mediaPanel, LinearLayout.LayoutParams(0, panelHeight, 1f).apply {
+        val panelHeight = dp(if (ultraCompact) 76 else if (compact) 86 else 98)
+        bottomRow.addView(newsPanel, LinearLayout.LayoutParams(0, panelHeight, 1.8f))
+        bottomRow.addView(musicPanel, LinearLayout.LayoutParams(0, panelHeight, 1f).apply {
             leftMargin = dp(if (compact) 6 else 9)
         })
         root.addView(bottomRow, LinearLayout.LayoutParams(-1, -2).apply {
@@ -664,7 +580,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        runCatching { unregisterReceiver(spotifyReceiver) }
         executor.shutdownNow()
         super.onDestroy()
     }
