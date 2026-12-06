@@ -89,10 +89,12 @@ class MainActivity : Activity() {
 
     private fun buildDisplay() {
         val compact = resources.configuration.screenHeightDp < 390
+        val screenH = resources.configuration.screenHeightDp
+        val heroMax = (screenH * 0.76f).toInt().coerceAtLeast(60)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(if (compact) 14 else 28), dp(12), dp(if (compact) 14 else 28), dp(12))
+            setPadding(dp(4), dp(2), dp(4), dp(2))
         }
 
         val timeGroup = LinearLayout(this).apply {
@@ -100,10 +102,10 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         timeGroup.addView(label("TIME"))
-        clockView = largeValue("--:--", if (compact) 76f else 104f)
-        timeGroup.addView(clockView, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(7)
-        })
+        clockView = largeValue("--:--", heroMax.toFloat()).apply {
+            setAutoSizeTextTypeUniformWithConfiguration(48, heroMax, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
+        timeGroup.addView(clockView, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(timeGroup, LinearLayout.LayoutParams(0, -1, 1.25f))
 
         root.addView(separator(compact), LinearLayout.LayoutParams(dp(1), dp(if (compact) 112 else 166)).apply {
@@ -118,21 +120,19 @@ class MainActivity : Activity() {
         dateGroup.addView(label("TODAY"))
         dateView = TextView(this).apply {
             text = "Sunday\n6 December"
-            textSize = if (compact) 44f else 56f
+            textSize = (screenH * 0.34f)
             setTextColor(WHITE)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
             includeFontPadding = false
             maxLines = 2
             setLineSpacing(dp(3).toFloat(), 1f)
-            val dateMax = (resources.configuration.screenHeightDp * 0.39f).toInt().coerceAtLeast(42)
+            val dateMax = (screenH * 0.36f).toInt().coerceAtLeast(42)
             setAutoSizeTextTypeUniformWithConfiguration(
                 26, dateMax, 1, android.util.TypedValue.COMPLEX_UNIT_SP
             )
         }
-        dateGroup.addView(dateView, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(12)
-        })
+        dateGroup.addView(dateView, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(dateGroup, LinearLayout.LayoutParams(0, -1, 1.12f))
 
         root.addView(separator(compact), LinearLayout.LayoutParams(dp(1), dp(if (compact) 112 else 166)).apply {
@@ -145,26 +145,21 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         weatherGroup.addView(label("AHMEDABAD"))
-        val weatherLine = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
         weatherIcon = TextView(this).apply {
             text = "☀"
-            textSize = if (compact) 34f else 46f
+            textSize = if (compact) 30f else 42f
             setTextColor(GOLD)
             gravity = Gravity.CENTER
             includeFontPadding = false
         }
-        weatherLine.addView(weatherIcon)
-        temperatureView = largeValue("--°", if (compact) 76f else 104f)
-        weatherLine.addView(temperatureView)
-        weatherGroup.addView(weatherLine, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(4)
-        })
+        weatherGroup.addView(weatherIcon)
+        temperatureView = largeValue("--°", heroMax.toFloat()).apply {
+            setAutoSizeTextTypeUniformWithConfiguration(48, heroMax, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
+        weatherGroup.addView(temperatureView, LinearLayout.LayoutParams(-1, 0, 1f))
         conditionView = TextView(this).apply {
             text = "CURRENT WEATHER"
-            textSize = if (compact) 13f else 16f
+            textSize = if (compact) 11f else 14f
             setTextColor(MUTED)
             letterSpacing = 0.12f
             gravity = Gravity.CENTER
