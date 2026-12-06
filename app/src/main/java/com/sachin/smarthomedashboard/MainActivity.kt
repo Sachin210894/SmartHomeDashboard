@@ -80,8 +80,10 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         includeFontPadding = false
         maxLines = 1
+        val screenHeight = resources.configuration.screenHeightDp
+        val maxFont = (screenHeight * 0.80f).toInt().coerceAtLeast(size.toInt())
         setAutoSizeTextTypeUniformWithConfiguration(
-            34, size.toInt() + 8, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+            34, maxFont, 1, android.util.TypedValue.COMPLEX_UNIT_SP
         )
     }
 
@@ -116,16 +118,16 @@ class MainActivity : Activity() {
         dateGroup.addView(label("TODAY"))
         dateView = TextView(this).apply {
             text = "Sunday\n6 December"
-            textSize = if (compact) 28f else 38f
+            textSize = if (compact) 44f else 56f
             setTextColor(WHITE)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
             includeFontPadding = false
             maxLines = 2
             setLineSpacing(dp(3).toFloat(), 1f)
+            val dateMax = (resources.configuration.screenHeightDp * 0.39f).toInt().coerceAtLeast(42)
             setAutoSizeTextTypeUniformWithConfiguration(
-                if (compact) 22 else 28, if (compact) 34 else 44, 1,
-                android.util.TypedValue.COMPLEX_UNIT_SP
+                26, dateMax, 1, android.util.TypedValue.COMPLEX_UNIT_SP
             )
         }
         dateGroup.addView(dateView, LinearLayout.LayoutParams(-1, -2).apply {
@@ -162,7 +164,7 @@ class MainActivity : Activity() {
         })
         conditionView = TextView(this).apply {
             text = "CURRENT WEATHER"
-            textSize = if (compact) 9f else 11f
+            textSize = if (compact) 13f else 16f
             setTextColor(MUTED)
             letterSpacing = 0.12f
             gravity = Gravity.CENTER
