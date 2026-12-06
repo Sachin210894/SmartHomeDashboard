@@ -16,20 +16,24 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
+    private lateinit var root: LinearLayout
     private lateinit var clockView: TextView
+    private lateinit var dateView: TextView
     private lateinit var temperatureView: TextView
-    private lateinit var statusView: TextView
+    private lateinit var conditionView: TextView
+    private lateinit var weatherIcon: TextView
 
     companion object {
         private const val LAT = 23.0225
         private const val LON = 72.5714
-        private val WHITE = Color.rgb(245, 249, 255)
-        private val CYAN = Color.rgb(125, 220, 241)
-        private val MUTED = Color.rgb(133, 158, 185)
+        private val WHITE = Color.rgb(250, 250, 248)
+        private val MUTED = Color.rgb(207, 220, 231)
+        private val GOLD = Color.rgb(255, 205, 130)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,18 +42,18 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
-        buildMinimalDisplay()
-        updateClock()
-        refreshTemperature()
+        buildDisplay()
+        updateClockAndDate()
+        refreshWeather()
         window.decorView.postDelayed(object : Runnable {
             override fun run() {
-                updateClock()
+                updateClockAndDate()
                 window.decorView.postDelayed(this, 1000L)
             }
         }, 1000L)
         window.decorView.postDelayed(object : Runnable {
             override fun run() {
-                refreshTemperature()
+                refreshWeather()
                 window.decorView.postDelayed(this, 15 * 60 * 1000L)
             }
         }, 15 * 60 * 1000L)
@@ -57,131 +61,201 @@ class MainActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun buildMinimalDisplay() {
+    private fun label(value: String): TextView = TextView(this).apply {
+        text = value
+        textSize = 11f
+        setTextColor(GOLD)
+        letterSpacing = 0.22f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+    }
+
+    private fun largeValue(value: String, size: Float): TextView = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(WHITE)
+        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        letterSpacing = -0.045f
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        setAutoSizeTextTypeUniformWithConfiguration(
+            34, size.toInt() + 8, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+        )
+    }
+
+    private fun buildDisplay() {
         val compact = resources.configuration.screenHeightDp < 390
-        val root = LinearLayout(this).apply {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(22), dp(12), dp(22), dp(12))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(8, 25, 46), Color.rgb(3, 9, 20), Color.rgb(10, 29, 49))
-            )
+            setPadding(dp(if (compact) 14 else 28), dp(12), dp(if (compact) 14 else 28), dp(12))
         }
 
         val timeGroup = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        timeGroup.addView(TextView(this).apply {
-            text = "TIME"
-            textSize = if (compact) 11f else 13f
-            setTextColor(CYAN)
-            letterSpacing = 0.28f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
+        timeGroup.addView(label("TIME"))
+        clockView = largeValue("--:--", if (compact) 76f else 104f)
+        timeGroup.addView(clockView, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(7)
         })
-        clockView = TextView(this).apply {
-            text = "--:--"
-            textSize = if (compact) 72f else 104f
-            setTextColor(WHITE)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            letterSpacing = -0.055f
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            maxLines = 1
-            setAutoSizeTextTypeUniformWithConfiguration(
-                if (compact) 54 else 72, if (compact) 82 else 112, 1,
-                android.util.TypedValue.COMPLEX_UNIT_SP
-            )
-        }
-        timeGroup.addView(clockView)
         root.addView(timeGroup, LinearLayout.LayoutParams(0, -1, 1.25f))
 
-        val divider = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.TRANSPARENT, Color.rgb(67, 111, 145), Color.TRANSPARENT)
-            )
-        }
-        root.addView(divider, LinearLayout.LayoutParams(dp(1), dp(if (compact) 105 else 150)).apply {
-            leftMargin = dp(12)
-            rightMargin = dp(12)
+        root.addView(separator(compact), LinearLayout.LayoutParams(dp(1), dp(if (compact) 112 else 166)).apply {
+            leftMargin = dp(if (compact) 8 else 18)
+            rightMargin = dp(if (compact) 8 else 18)
         })
 
-        val temperatureGroup = LinearLayout(this).apply {
+        val dateGroup = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        temperatureGroup.addView(TextView(this).apply {
-            text = "AHMEDABAD"
-            textSize = if (compact) 11f else 13f
-            setTextColor(CYAN)
-            letterSpacing = 0.22f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-        })
-        temperatureView = TextView(this).apply {
-            text = "--°"
-            textSize = if (compact) 72f else 104f
+        dateGroup.addView(label("TODAY"))
+        dateView = TextView(this).apply {
+            text = "Sunday\n6 December"
+            textSize = if (compact) 28f else 38f
             setTextColor(WHITE)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            letterSpacing = -0.04f
             gravity = Gravity.CENTER
             includeFontPadding = false
-            maxLines = 1
+            maxLines = 2
+            setLineSpacing(dp(3).toFloat(), 1f)
             setAutoSizeTextTypeUniformWithConfiguration(
-                if (compact) 54 else 72, if (compact) 82 else 112, 1,
+                if (compact) 22 else 28, if (compact) 34 else 44, 1,
                 android.util.TypedValue.COMPLEX_UNIT_SP
             )
         }
-        temperatureGroup.addView(temperatureView)
-        statusView = TextView(this).apply {
-            text = "CURRENT TEMPERATURE"
-            textSize = if (compact) 9f else 10f
-            setTextColor(MUTED)
-            letterSpacing = 0.13f
+        dateGroup.addView(dateView, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(12)
+        })
+        root.addView(dateGroup, LinearLayout.LayoutParams(0, -1, 1.12f))
+
+        root.addView(separator(compact), LinearLayout.LayoutParams(dp(1), dp(if (compact) 112 else 166)).apply {
+            leftMargin = dp(if (compact) 8 else 18)
+            rightMargin = dp(if (compact) 8 else 18)
+        })
+
+        val weatherGroup = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        weatherGroup.addView(label("AHMEDABAD"))
+        val weatherLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        weatherIcon = TextView(this).apply {
+            text = "☀"
+            textSize = if (compact) 34f else 46f
+            setTextColor(GOLD)
             gravity = Gravity.CENTER
             includeFontPadding = false
         }
-        temperatureGroup.addView(statusView)
-        root.addView(temperatureGroup, LinearLayout.LayoutParams(0, -1, 1f))
+        weatherLine.addView(weatherIcon)
+        temperatureView = largeValue("--°", if (compact) 76f else 104f)
+        weatherLine.addView(temperatureView)
+        weatherGroup.addView(weatherLine, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(4)
+        })
+        conditionView = TextView(this).apply {
+            text = "CURRENT WEATHER"
+            textSize = if (compact) 9f else 11f
+            setTextColor(MUTED)
+            letterSpacing = 0.12f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+        }
+        weatherGroup.addView(conditionView)
+        root.addView(weatherGroup, LinearLayout.LayoutParams(0, -1, 1.25f))
 
         setContentView(root)
+        applyAtmosphere(null)
     }
 
-    private fun updateClock() {
-        clockView.text = SimpleDateFormat("h:mm", Locale.getDefault()).format(Date())
+    private fun separator(compact: Boolean): View = View(this).apply {
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.TRANSPARENT, Color.argb(110, 255, 224, 180), Color.TRANSPARENT)
+        )
     }
 
-    private fun refreshTemperature() {
+    private fun updateClockAndDate() {
+        val now = Date()
+        clockView.text = SimpleDateFormat("h:mm", Locale.getDefault()).format(now)
+        dateView.text = SimpleDateFormat("EEEE\nd MMMM", Locale.getDefault()).format(now)
+    }
+
+    private fun applyAtmosphere(weatherCode: Int?) {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val colors = when {
+            weatherCode != null && (weatherCode >= 95 || weatherCode in 51..82) ->
+                intArrayOf(Color.rgb(39, 54, 76), Color.rgb(18, 31, 51), Color.rgb(8, 18, 34))
+            hour in 5..8 -> intArrayOf(Color.rgb(112, 76, 65), Color.rgb(48, 48, 67), Color.rgb(17, 31, 52))
+            hour in 9..16 -> intArrayOf(Color.rgb(48, 91, 119), Color.rgb(20, 53, 81), Color.rgb(8, 25, 46))
+            hour in 17..19 -> intArrayOf(Color.rgb(112, 67, 61), Color.rgb(48, 43, 65), Color.rgb(12, 25, 46))
+            else -> intArrayOf(Color.rgb(19, 35, 61), Color.rgb(7, 17, 34), Color.rgb(3, 9, 20))
+        }
+        root.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors)
+    }
+
+    private fun refreshWeather() {
         executor.execute {
             val result = runCatching {
                 val endpoint = URL(
-                    "https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m&timezone=Asia%2FKolkata"
+                    "https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,weather_code&timezone=Asia%2FKolkata"
                 )
                 val connection = endpoint.openConnection() as HttpURLConnection
                 connection.connectTimeout = 10000
                 connection.readTimeout = 10000
                 try {
                     val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                    json.getJSONObject("current").getDouble("temperature_2m").toInt().toString() + "°"
+                    val current = json.getJSONObject("current")
+                    Pair(current.getDouble("temperature_2m").toInt(), current.getInt("weather_code"))
                 } finally {
                     connection.disconnect()
                 }
             }
             runOnUiThread {
                 if (result.isSuccess) {
-                    temperatureView.text = result.getOrThrow()
-                    statusView.text = "CURRENT TEMPERATURE"
+                    val (temp, code) = result.getOrThrow()
+                    temperatureView.text = "$temp°"
+                    conditionView.text = weatherDescription(code).uppercase(Locale.getDefault())
+                    weatherIcon.text = weatherSymbol(code)
+                    applyAtmosphere(code)
                 } else {
                     temperatureView.text = "--°"
-                    statusView.text = "WEATHER UNAVAILABLE"
+                    conditionView.text = "WEATHER UNAVAILABLE"
+                    applyAtmosphere(null)
                 }
             }
         }
+    }
+
+    private fun weatherSymbol(code: Int) = when (code) {
+        0 -> "☀"
+        1, 2 -> "◐"
+        3 -> "☁"
+        45, 48 -> "≋"
+        in 51..67, in 80..82 -> "☂"
+        in 71..77 -> "❄"
+        in 95..99 -> "ϟ"
+        else -> "◌"
+    }
+
+    private fun weatherDescription(code: Int) = when (code) {
+        0 -> "Clear sky"
+        1 -> "Mostly clear"
+        2 -> "Partly cloudy"
+        3 -> "Overcast"
+        45, 48 -> "Fog"
+        in 51..67 -> "Drizzle or rain"
+        in 71..77 -> "Snow"
+        in 80..82 -> "Rain showers"
+        in 95..99 -> "Thunderstorm"
+        else -> "Current weather"
     }
 
     override fun onDestroy() {
